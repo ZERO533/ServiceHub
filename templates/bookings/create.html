@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<section class="form-page"><p class="eyebrow">Requesting {{ service.title }}</p><h1>Choose a time</h1><p class="lead">${{ service.price }} · Cash payment after service completion.</p><form method="post" class="form-card">{% csrf_token %}{{ form.as_p }}<button>Send booking request</button></form></section>{% endblock %}

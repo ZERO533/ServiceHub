@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<section class="form-page"><p class="eyebrow">Ordering {{ product.name }}</p><h1>Delivery details</h1><p class="lead">₹{{ product.unit_price }} per {{ product.unit_label }} · cash on delivery.</p><form method="post" class="form-card">{% csrf_token %}{{ form.as_p }}<button>Place order</button></form></section>{% endblock %}

@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<section class="form-page"><p class="eyebrow">Report an issue</p><h1>File a complaint</h1><form method="post" class="form-card">{% csrf_token %}{{ form.as_p }}<button>Submit complaint</button></form></section>{% endblock %}
