@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -36,16 +38,37 @@ class Booking(models.Model):
         indexes = [models.Index(fields=["provider", "scheduled_for", "status"])]
 
     def clean(self):
+        errors = {}
+
         if self.scheduled_for and self.scheduled_for <= timezone.now():
-            raise ValidationError("Choose a future date and time.")
-        active = Q(status__in=[self.Status.PENDING, self.Status.ACCEPTED])
-        conflicts = Booking.objects.filter(
-            provider=self.provider, scheduled_for=self.scheduled_for
-        ).filter(active)
-        if self.pk:
-            conflicts = conflicts.exclude(pk=self.pk)
-        if conflicts.exists():
-            raise ValidationError("This provider already has a booking at this time.")
+            errors["scheduled_for"] = "Choose a future date and time."
+
+        if self.provider_id and self.service_id and self.scheduled_for:
+            proposed_end = self.scheduled_for + timedelta(
+                minutes=self.service.duration_minutes
+            )
+            active_statuses = [self.Status.PENDING, self.Status.ACCEPTED]
+            possible_conflicts = Booking.objects.filter(
+                provider_id=self.provider_id,
+                scheduled_for__lt=proposed_end,
+                status__in=active_statuses,
+            ).select_related("service")
+
+            if self.pk:
+                possible_conflicts = possible_conflicts.exclude(pk=self.pk)
+
+            for existing in possible_conflicts:
+                existing_end = existing.scheduled_for + timedelta(
+                    minutes=existing.service.duration_minutes
+                )
+                if existing_end > self.scheduled_for:
+                    errors["scheduled_for"] = (
+                        "This provider already has a booking during that time."
+                    )
+                    break
+
+        if errors:
+            raise ValidationError(errors)
 
     def __str__(self):
         return f"#{self.pk} {self.service}"
@@ -123,6 +146,3 @@ class RefundRequestUpdate(models.Model):
     note = models.TextField(blank=True)
     changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
     created_at = models.DateTimeField(auto_now_add=True)
-
-
-# Create your models here.
